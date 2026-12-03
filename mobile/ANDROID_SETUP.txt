@@ -1,0 +1,4 @@
+Flutter Android platform scaffolding:
+Run `flutter create .` inside this mobile/ directory before local build if android/ is not present.
+GitHub Actions workflow also expects Flutter's generated android/ directory.
+Recommended: run `flutter create .` once, then commit the generated android/ folder to GitHub.
