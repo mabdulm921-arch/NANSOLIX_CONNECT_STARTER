@@ -288,16 +288,24 @@ class _AuthPageState extends State<AuthPage> {
   }
 }
 
-class HomePage extends StatelessWidget {
+
+class HomePage extends StatefulWidget {
   final String username;
 
   const HomePage({super.key, required this.username});
 
-  Future<void> logout(BuildContext context) async {
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  int selectedIndex = 0;
+
+  Future<void> logout() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('nansolix_logged_user');
 
-    if (!context.mounted) return;
+    if (!mounted) return;
 
     Navigator.pushReplacement(
       context,
@@ -307,47 +315,152 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pages = [
+      _homePage(),
+      _placeholder(Icons.people, 'Community',
+          'Ruang komunitas NANSOLIX akan segera hadir.'),
+      _placeholder(Icons.chat_bubble_outline, 'Messages',
+          'Fitur pesan akan segera hadir.'),
+      _profilePage(),
+    ];
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('NANSOLIX CONNECT'),
         backgroundColor: panel,
         actions: [
           IconButton(
-            onPressed: () => logout(context),
-            icon: const Icon(Icons.logout),
-            tooltip: 'Keluar',
+            icon: const Icon(Icons.notifications_none),
+            onPressed: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Belum ada notifikasi baru')),
+              );
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Pengaturan segera hadir')),
+              );
+            },
           ),
         ],
       ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.check_circle_outline,
-                  size: 72, color: accent),
-              const SizedBox(height: 20),
-              const Text(
-                'SELAMAT DATANG',
-                style: TextStyle(
-                  fontSize: 23,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                username,
-                style: const TextStyle(fontSize: 18, color: accent),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Kamu berhasil masuk ke NANSOLIX CONNECT Offline Mode.',
-                textAlign: TextAlign.center,
-              ),
-            ],
+      body: pages[selectedIndex],
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: selectedIndex,
+        onDestinationSelected: (index) {
+          setState(() => selectedIndex = index);
+        },
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'Home',
           ),
+          NavigationDestination(
+            icon: Icon(Icons.people_outline),
+            selectedIcon: Icon(Icons.people),
+            label: 'Community',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.chat_outlined),
+            selectedIcon: Icon(Icons.chat),
+            label: 'Messages',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'Profile',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _homePage() {
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        const SizedBox(height: 15),
+        const Text(
+          'SELAMAT DATANG',
+          style: TextStyle(fontSize: 13, letterSpacing: 2),
         ),
+        const SizedBox(height: 8),
+        Text(
+          widget.username,
+          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 20),
+        _menuCard(Icons.people, 'Community', 'Temukan komunitas',
+            () => setState(() => selectedIndex = 1)),
+        _menuCard(Icons.chat, 'Messages', 'Pesan dan percakapan',
+            () => setState(() => selectedIndex = 2)),
+        _menuCard(Icons.person, 'My Profile', 'Lihat profil akun',
+            () => setState(() => selectedIndex = 3)),
+      ],
+    );
+  }
+
+  Widget _menuCard(
+      IconData icon, String title, String subtitle, VoidCallback onTap) {
+    return Card(
+      color: panel,
+      margin: const EdgeInsets.only(bottom: 14),
+      child: ListTile(
+        leading: Icon(icon, color: accent, size: 30),
+        title: Text(title),
+        subtitle: Text(subtitle),
+        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+        onTap: onTap,
+      ),
+    );
+  }
+
+  Widget _placeholder(IconData icon, String title, String message) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(25),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 65, color: accent),
+            const SizedBox(height: 15),
+            Text(title,
+                style: const TextStyle(
+                    fontSize: 23, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Text(message, textAlign: TextAlign.center),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _profilePage() {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const CircleAvatar(
+            radius: 42,
+            child: Icon(Icons.person, size: 45),
+          ),
+          const SizedBox(height: 15),
+          Text(widget.username,
+              style:
+                  const TextStyle(fontSize: 23, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          const Text('Akun lokal NANSOLIX CONNECT'),
+          const SizedBox(height: 25),
+          ElevatedButton.icon(
+            onPressed: logout,
+            icon: const Icon(Icons.logout),
+            label: const Text('Keluar'),
+          ),
+        ],
       ),
     );
   }
